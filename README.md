@@ -1,6 +1,6 @@
 # HaploViz
 
-![logo](D:\software\Typora\photos\logo.png)
+![HaploViz logo](src/logo.png)
 
 HaploViz is a lightweight tool for processing genotype combinations from a
 regional VCF and preparing an editable visualization project.
