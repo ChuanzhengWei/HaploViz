@@ -1,5 +1,0 @@
-haplotype_id	display_label	allele_pattern	n_samples	frequency	is_rare	group_counts
-HAP-095314C973	HAP 1	0/0;0/0;1/1;1/1;1/1;0/0;1/1;0/0;0/0;1/1	809	0.683277027027027	False	"{""SOURCE_A"": 187, ""SOURCE_B"": 206, ""SOURCE_C"": 198, ""SOURCE_D"": 218}"
-HAP-0EBA12DF34	HAP 2	0/0;0/0;0/0;0/0;0/0;0/0;0/0;0/0;0/0;0/0	158	0.13344594594594594	False	"{""SOURCE_A"": 38, ""SOURCE_B"": 36, ""SOURCE_C"": 46, ""SOURCE_D"": 38}"
-HAP-A45F69A899	HAP 3	0/0;0/0;1/1;1/1;0/0;0/0;0/0;1/1;1/1;1/1	110	0.0929054054054054	False	"{""SOURCE_A"": 31, ""SOURCE_B"": 36, ""SOURCE_C"": 19, ""SOURCE_D"": 24}"
-OTHER_RARE	Other rare	.	107	0.09037162162162163	True	"{""SOURCE_A"": 24, ""SOURCE_B"": 34, ""SOURCE_C"": 24, ""SOURCE_D"": 25}"

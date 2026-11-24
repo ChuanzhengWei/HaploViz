@@ -1,0 +1,2 @@
+region_id	chrom	start	end	strand	gene_name	description
+TEST_GENE_001	chrTEST1	1155	7309	-	TEST_GENE_001	Generic regression test region

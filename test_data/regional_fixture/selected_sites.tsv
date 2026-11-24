@@ -1,0 +1,11 @@
+chrom	pos	id	ref	alt	type	region	display_order	enabled	force_include	selection_reason	pass_default
+chrTEST1	1290	TEST_VARIANT_001	A	G	SNP	NON_CDS	1	1	0	representative_snp	1
+chrTEST1	1450	TEST_VARIANT_002	A	ATG	INS	CDS4	2	1	0	synthetic_indel	1
+chrTEST1	1730	TEST_VARIANT_003	G	T	SNP	NON_CDS	3	1	0	representative_snp	1
+chrTEST1	2080	TEST_VARIANT_004	CTG	C	DEL	CDS3	4	1	0	synthetic_indel	1
+chrTEST1	2558	TEST_VARIANT_005	A	C	SNP	NON_CDS	5	1	0	representative_snp	1
+chrTEST1	2631	TEST_VARIANT_006	G	T	SNP	NON_CDS	6	1	0	representative_snp	1
+chrTEST1	3757	TEST_VARIANT_010	A	T	SNP	NON_CDS	7	1	1	manual_filter_override	0
+chrTEST1	4050	TEST_VARIANT_013	A	AC	INS	NON_CDS	8	1	0	synthetic_indel	1
+chrTEST1	5932	TEST_VARIANT_015	A	T	SNP	NON_CDS	9	1	0	representative_snp	1
+chrTEST1	6674	TEST_VARIANT_016	G	C	SNP	NON_CDS	10	1	0	representative_snp	1

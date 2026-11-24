@@ -1,0 +1,2 @@
+region_id	chrom	start	end	gene_id	transcript_id	strand	display_name
+HvRegion1	chrHV1	1	400	TEST_GENE_SMALL	TEST_TRANSCRIPT_SMALL	+	Synthetic HaploViz target

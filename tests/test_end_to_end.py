@@ -1,3 +1,4 @@
+import csv
 import json
 import tempfile
 import unittest
@@ -11,10 +12,32 @@ from haploviz.vcf import read_vcf
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "test_data" / "sobic_sh1"
+FIXTURE = ROOT / "test_data" / "regional_fixture"
 
 
 class EndToEndTests(unittest.TestCase):
+    def test_bundled_web_example_uses_consistent_test_identities(self) -> None:
+        project = json.loads((ROOT / "test_data/test_json/demo.project.json").read_text(encoding="utf-8"))
+        vcf = read_vcf(FIXTURE / "test_variants.vcf.gz")
+        self.assertEqual(project["source"]["file_name"], "test_variants.vcf.gz")
+        self.assertEqual(project["source"]["vcf"], "test_data/regional_fixture/test_variants.vcf.gz")
+        self.assertEqual({s["sample_id"] for s in project["sample_assignments"]}, set(vcf.samples))
+        self.assertTrue(all(s.startswith("TEST_SAMPLE_") for s in vcf.samples))
+        self.assertEqual({g["name"] for g in project["groups"]}, {f"TEST_GROUP_{c}" for c in "ABCD"})
+        self.assertTrue(all(s["chrom"] == "chrTEST1" for s in project["sites"]))
+        included = {s["sample_id"] for s in project["sample_assignments"] if s["status"] == "included"}
+        members = [s for h in project["haplotypes"] for s in h["sample_ids"]]
+        self.assertEqual(set(members), included)
+        self.assertEqual(len(members), len(included))
+        self.assertEqual(project["summary"]["n_haplotypes"], 54)
+        self.assertEqual(len(project["network"]["nodes"]), 10)
+        self.assertEqual(len(project["network"]["complete"]["node_ids"]), 54)
+        with (FIXTURE / "expected_haplotypes.tsv").open(encoding="utf-8") as handle:
+            expected = {row["allele_pattern"]: (row["haplotype_id"], int(row["n_samples"]))
+                        for row in csv.DictReader(handle, delimiter="\t")}
+        self.assertEqual(expected, {row["allele_pattern"]: (row["haplotype_id"], row["n_samples"])
+                                    for row in project["haplotypes"]})
+
     def test_build_without_optional_metadata(self) -> None:
         vcf = read_vcf(ROOT / "test_data" / "target_region.vcf")
         result = analyze(vcf)
@@ -29,7 +52,7 @@ class EndToEndTests(unittest.TestCase):
 
     def test_regional_fixture_build(self) -> None:
         vcf = read_vcf(
-            FIXTURE / "Sobic.001G152901.with_synthetic_indels.vcf.gz"
+            FIXTURE / "test_variants.vcf.gz"
         )
         config = AnalysisConfig.from_json(FIXTURE / "default_config.json")
         result = analyze(

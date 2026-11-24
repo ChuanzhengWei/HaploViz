@@ -1,0 +1,7 @@
+chrom	pos	ref	alt	site_id	display_label	site_class	display_order	enabled
+chrHV1	10	A	G	hv_snp_001	SNP-10	SNP_CDS	1	1
+chrHV1	100	A	ATG	hv_ins_001	INS-100	INDEL_CDS	2	1
+chrHV1	142	AA	A	hv_del_001	DEL-142	INDEL_CDS	3	1
+chrHV1	180	A	C,G	hv_snp_multi_001	MULTI-180	SNP_INTRON	4	1
+chrHV1	288	AAA	A	hv_del_002	DEL-288	INDEL_CDS	5	1
+chrHV1	385	A	C	hv_snp_006	SNP-385	SNP_CDS	6	1

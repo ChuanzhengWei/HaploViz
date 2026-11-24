@@ -12,10 +12,10 @@ else
 fi
 
 "$HAPLOVIZ_PYTHON" HaploViz.py \
-  --vcf test_data/sobic_sh1/Sobic.001G152901.with_synthetic_indels.vcf.gz \
-  --groups test_data/sobic_sh1/sample_groups.tsv \
-  --sites test_data/sobic_sh1/selected_sites.tsv \
-  --cds test_data/sobic_sh1/cds_regions.bed \
-  --config test_data/sobic_sh1/default_config.json \
+  --vcf test_data/regional_fixture/test_variants.vcf.gz \
+  --groups test_data/regional_fixture/sample_groups.tsv \
+  --sites test_data/regional_fixture/selected_sites.tsv \
+  --cds test_data/regional_fixture/cds_regions.bed \
+  --config test_data/regional_fixture/default_config.json \
   --output example_output \
-  --prefix Sobic.001G152901
+  --prefix demo

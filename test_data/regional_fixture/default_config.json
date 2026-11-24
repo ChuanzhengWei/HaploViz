@@ -1,0 +1,30 @@
+{
+  "variant_filters": {
+    "require_filter_pass": true,
+    "max_missing_rate": 0.05,
+    "min_minor_allele_frequency": 0.01,
+    "max_heterozygosity_rate": null
+  },
+  "sample_filters": {
+    "max_missing_selected_sites": 0
+  },
+  "genotype_mode": {
+    "phase_mode": "unphased",
+    "normalize_allele_order": true,
+    "equivalent_examples": [
+      "0/1=1/0",
+      "0|1=1|0=0/1"
+    ]
+  },
+  "rare_haplotype": {
+    "min_samples": 3,
+    "min_frequency": 0.01,
+    "action": "collapse_for_display",
+    "retain_full_table": true
+  },
+  "haplotype_display": {
+    "mode": "top_n",
+    "top_n": 10,
+    "cumulative_frequency": 0.9
+  }
+}

@@ -1,0 +1,11 @@
+case_id	category	location	expected_behavior
+TC01	SNP	chrHV1:10	Parse a phased biallelic SNP
+TC02	INSERTION	chrHV1:100	Represent A to ATG as an insertion without losing the anchor base
+TC03	DELETION	chrHV1:142	Represent AA to A as a one-base deletion
+TC04	MULTIALLELIC	chrHV1:180	Retain both alternate alleles C and G
+TC05	MULTIALLELIC_GT	TEST_SAMPLE_0011@chrHV1:180	Parse phased genotype 1|2 into different alternate alleles
+TC06	MISSING_GT	TEST_SAMPLE_0012@chrHV1:180	Keep missing alleles and mark both selected-site haplotypes incomplete
+TC07	UNPHASED_GT	TEST_SAMPLE_0008@chrHV1:330	Do not silently assign 1/0 to ordered haplotypes
+TC08	CDS_COORDINATE	chrHV1:1-150	Map BED 0-150 to 1-based inclusive CDS 1-150
+TC09	NON_CDS_SITE	chrHV1:180	Render or filter an intronic selected site correctly
+TC10	SELECTED_ORDER	selected_sites.tsv	Use display_order rather than genomic file row assumptions

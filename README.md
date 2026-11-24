@@ -2,6 +2,11 @@
 
 ![HaploViz logo](src/logo.png)
 
+Current frozen release: **HaploViz-v1.1** (software version **1.1.0**, 2026-11-24).
+The release directory includes the compiled Web editor and a `web-source/`
+snapshot with its npm lockfile. See `RELEASE_NOTES.md` and `MANIFEST.sha256`
+inside the portable release for changes and file integrity checks.
+
 HaploViz is a lightweight tool for processing genotype combinations from a
 regional VCF and preparing an editable visualization project.
 
@@ -15,6 +20,13 @@ The computation layer is intentionally small:
 - complete combination results plus independent default-display selection;
 - a general `project.json` contract for the later Web editor.
 
+## Open the bundled Web example
+
+Start the Web editor, click **项目**, and choose
+`test_data/test_json/demo.project.json`. No VCF processing is needed for this example.
+All example identifiers use generic test names. The reusable CLI inputs are in
+`test_data/regional_fixture/`.
+
 ## Build a project
 
 The recommended source-checkout entry point is `HaploViz.py`. It works without
@@ -24,26 +36,26 @@ Windows:
 
 ```powershell
 python HaploViz.py `
-  --vcf test_data\sobic_sh1\Sobic.001G152901.with_synthetic_indels.vcf.gz `
-  --groups test_data\sobic_sh1\sample_groups.tsv `
-  --sites test_data\sobic_sh1\selected_sites.tsv `
-  --cds test_data\sobic_sh1\cds_regions.bed `
-  --config test_data\sobic_sh1\default_config.json `
-  --prefix Sobic.001G152901 `
-  --output output\sobic_sh1
+  --vcf test_data\regional_fixture\test_variants.vcf.gz `
+  --groups test_data\regional_fixture\sample_groups.tsv `
+  --sites test_data\regional_fixture\selected_sites.tsv `
+  --cds test_data\regional_fixture\cds_regions.bed `
+  --config test_data\regional_fixture\default_config.json `
+  --prefix demo `
+  --output output\regional_fixture
 ```
 
 Linux:
 
 ```bash
 python3 HaploViz.py \
-  --vcf test_data/sobic_sh1/Sobic.001G152901.with_synthetic_indels.vcf.gz \
-  --groups test_data/sobic_sh1/sample_groups.tsv \
-  --sites test_data/sobic_sh1/selected_sites.tsv \
-  --cds test_data/sobic_sh1/cds_regions.bed \
-  --config test_data/sobic_sh1/default_config.json \
-  --prefix Sobic.001G152901 \
-  --output output/sobic_sh1
+  --vcf test_data/regional_fixture/test_variants.vcf.gz \
+  --groups test_data/regional_fixture/sample_groups.tsv \
+  --sites test_data/regional_fixture/selected_sites.tsv \
+  --cds test_data/regional_fixture/cds_regions.bed \
+  --config test_data/regional_fixture/default_config.json \
+  --prefix demo \
+  --output output/regional_fixture
 ```
 
 Run `python HaploViz.py --help` to see all filtering, rare-haplotype, plot, and
@@ -51,10 +63,10 @@ metadata options. The installed-package command
 `haploviz build --vcf ... --output ...` remains available.
 
 Use `--prefix NAME` to apply one file-name prefix to every output. For example,
-`--prefix Sobic.001G152901` creates
-`Sobic.001G152901.project.json`,
-`Sobic.001G152901.haplotypes.tsv`, and
-`Sobic.001G152901.haplotype_network.svg`. If `--prefix` is omitted, HaploViz
+`--prefix demo` creates
+`demo.project.json`,
+`demo.haplotypes.tsv`, and
+`demo.haplotype_network.svg`. If `--prefix` is omitted, HaploViz
 retains the original unprefixed names.
 
 The default build produces both the processed tables and a true haplotype
@@ -126,8 +138,187 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 
 ## Web visualization editor
 
-The Web layer edits only the already-computed `project.json`; it never parses
-the VCF or recomputes haplotypes. Start it locally after a Python batch run:
+### Edge distance numbers or tick marks (2026-11-24)
+
+- In **样式 → 连线差异标记**, select **数字** or **短线**. Numeric display
+  remains the default, including its existing reduced labeling on dense graphs.
+  Tick mode annotates every visible backbone/alternative edge when space permits.
+- **每条短线代表的差异数** accepts any positive safe integer. Commit the value
+  with Enter or by leaving the field. For distance `d` and scale `k`, draw
+  `floor(d / k)` perpendicular marks and show the exact remainder as `+r`.
+  For example, distance 7 at scale 2 is three marks plus `+1`; distance 1 at
+  scale 2 is `+1` without a full mark. Counts are never rounded up or truncated.
+- Marks occupy the visible edge between node boundaries. If the edge is too
+  short/dense to fit readable marks and remainder text (or would require over
+  1,000 marks), the original number is shown instead. Increase the scale or
+  expand/zoom the layout to make more space. Hover over the edge for its exact
+  distance and any fallback explanation. Tick length follows zoom compensation;
+  line styling follows backbone/alternative colors.
+- The figure legend records the scale and remainder notation. SVG/PNG export
+  includes marks, remainder labels and this legend. Editing states and complete
+  project exports save the mode and scale; older files default to numbers and
+  one difference per mark.
+- This is only a rendering choice. It retains the existing allele-copy
+  substitution distance, which is not necessarily the number of differing
+  sites; genotype computation, topology, node coordinates and sample assignment
+  are unchanged.
+
+### Genotype details and haplotype comparison (2026-11-24)
+
+- Click a network pie or a node in the left list. The **数据** panel now includes
+  **逐位点基因型**, listing chromosome/position, REF/ALT, unphased genotype codes
+  and their corresponding alleles. Search sites or export the displayed rows as
+  **导出当前基因型 TSV**. The genotype table can be collapsed to access samples.
+- Open **比较** (or **比较单倍型差异**) and check at least two haplotypes. Shift,
+  Ctrl or Command multiselection in the graph/list also opens comparison. The
+  comparison selector includes every haplotype in the current analysis, including
+  those omitted from the default network view.
+- Expand **参与比较的位点** to select multiple sites. All current analysis sites
+  are initially selected. The matrix marks different genotypes and provides
+  **仅显示差异位点**. Each cell shows the normalized code and corresponding
+  REF/ALT alleles. A difference count is a count of sites, not mutation steps.
+- Comparison follows the project's unphased convention: allele order and phase
+  separators do not distinguish `0/1`, `1/0`, `0|1` and `1|0`. Ploidy and allele
+  copy counts remain significant. Missing, invalid, mismatched or conflicting
+  genotype fields are marked unknown/unavailable and never silently counted as
+  identical. A row can contain both confirmed differences and unknown calls.
+- **导出当前比较 TSV** exports one row per displayed site and selected haplotype,
+  including site keys, REF/ALT, stable haplotype IDs, raw/normalized genotypes,
+  alleles, comparison status and unknown-call annotations. Difference filtering
+  also applies to the export; unknown-only rows are not confirmed differences.
+- Comparison does not recalculate or edit the scientific network. Sample display
+  filters do not change genotype comparisons. Comparison site choices survive
+  tab changes, but reset for a new import or site recalculation. Use TSV to save
+  the comparison itself; project/state exports retain their existing semantics.
+- Details and comparisons always use the active project's sites, including after
+  a site-subset recalculation. Source-project columns are not mixed into derived
+  genotypes. Older projects without adequate site metadata remain viewable and
+  show an explanation instead of an inferred genotype table.
+
+### Site subset recalculation and compact layouts (2026-11-23)
+
+- **分支间距** now accepts 0–120, with no fixed 12-unit minimum separation.
+  **布局疏密** accepts 0.1–2 and changes visual distances/repulsion; a smaller value
+  is more compact. **分支张角** independently controls branch fan angles (0.1–2)
+  for the two branching layouts; it is disabled for Stress and force layouts.
+  Collision adjustment can modify final angles. Sliders and numeric inputs are
+  both available; commit a numeric value with Enter or by leaving the field.
+- The sample-count legend contains **four reference circles**, using the same
+  size mapping and zoom as the network. When fewer than four samples occur in
+  any node, the references are 1, 2, 3, 4; a reference is a scale example, not an
+  assertion that a node of that count exists.
+- Open the **位点** tab, search/check sites, then click **按所选位点重新计算**.
+  At least one site is required. Selection always refers to the original project's
+  available sites, retaining their original order, even after repeated subsets.
+- Recalculation uses all sample genotype patterns in the source project,
+  including previously excluded samples. It canonicalizes unphased genotypes,
+  reapplies the original missing-site threshold to the selected columns, groups
+  identical patterns, and rebuilds the pegas-style network. IDs use the same
+  site-key/pattern SHA-1 convention as the Python analysis; labels are reranked
+  by sample count with pattern tie-breaking. Group counts, frequencies, sample
+  membership, default display selection, and complete network are recalculated.
+  Frequencies are relative to the newly included cohort. Changing the site set
+  may restore previously excluded samples. Sample visibility is a display setting
+  and does not alter the recalculation cohort.
+- The panel reports current sites, combinations, included samples, and excluded
+  samples. Recalculation opens the complete network and resets positions, pins,
+  node-specific scales/visibility and layout history because node identities can
+  change; canvas settings, styles and applicable sample visibility are retained.
+  **恢复原始项目位点** restores the original scientific project and default view.
+- Export **编辑后完整项目** to keep a self-contained derived project. Its
+  `site_recalculation` record includes selected site keys, method, time and one
+  original source project (never nested on repeated recalculation). Re-importing
+  it allows selecting any source site again. An editing-state file only saves
+  visual settings and must be applied to the matching site-specific project;
+  it does not contain the sample genotype matrix.
+- Older projects without a complete `sites` list and full `sample_assignments`
+  remain viewable, but site recalculation is disabled with an explanation.
+  No VCF is fetched and no unavailable genotypes are inferred. Networks still
+  require complete genotypes: if a nonzero missing threshold would include
+  missing calls, recalculation reports that limitation instead of assigning an
+  artificial distance. No new variant-quality or frequency filtering is applied.
+
+### Multiple layout algorithms (2026-11-23)
+
+Select **布局算法** above the canvas:
+
+| Algorithm | Behavior |
+| --- | --- |
+| 等角度分支 | Starts branches at evenly spaced angles; useful for star-like networks. Collision refinement and fixed nodes can change the final angles. |
+| 按分支大小展开 (default) | Gives larger subtrees more angular space, accounting for node sizes; recommended as a starting point for branched networks. |
+| 整体均衡（Stress Majorization） | Optimizes weighted graph-path distance stress, then separates overlapping nodes. |
+| 自由力导向 | Uses the existing deterministic spring/repulsion layout with node-size collision handling. |
+
+**分支间距** controls visual separation; **布局疏密** adjusts layout distances,
+and **分支张角** adjusts angular spread for the branching layouts. These are drawing parameters, not genetic-distance units.
+Equal-angle and weighted layouts use a spanning forest only to place nodes;
+all network edges, including enabled alternative edges, remain in the drawing.
+The layout center does not identify an ancestral haplotype. No layout guarantees
+zero crossings, especially with cycles or conflicting fixed positions.
+
+Switching algorithms and **按固定节点重新布局** retain all fixed coordinates.
+**全部重新布局（解除固定）** explicitly clears all pins and starts a fresh layout.
+Undo/redo restores coordinates, algorithm settings, pins, display mode, and canvas
+size together. Algorithm settings are saved with editing states and full projects;
+older files without settings use the weighted layout default.
+
+The new layouts preserve natural node separation and choose an orientation for
+the selected canvas aspect ratio. Fit-to-view scales the complete drawing,
+including pies; coordinates need not lie within the nominal canvas dimensions.
+The camera can change after layout while fixed node coordinates stay unchanged.
+Labels use candidate placements to reduce overlap, but dense regions may still
+need zooming or manual adjustment.
+
+### Local optimization after dragging (2026-11-24)
+
+**拖动后局部优化** above the canvas is enabled by default. Release a node or a
+multi-node selection to relax its neighborhood using springs and circle collision
+handling. The dragged nodes stay exactly at their drop positions. Other pinned
+nodes and distant nodes stay unchanged. Nodes within two network steps and disks
+near the landing point can move; pinned nodes stop propagation through a branch.
+Springs use pre-drag edge lengths, while gentle positional constraints preserve
+the surrounding shape. This does not rebuild the network or change mutation counts.
+
+The drag and its refinement form one undo/redo operation. Disable the checkbox
+for manual movement only; changing the checkbox does not rearrange the drawing.
+The setting is saved in editing states and full projects. Older states without
+this setting enable it by default. If the drop conflicts with fixed disks, the
+status bar reports remaining overlaps rather than moving the anchors. This local
+operation does not guarantee removal of edge crossings or label collisions.
+
+### Canvas, fixed nodes, and sample display (2026-11-23)
+
+- Set **宽度 / 高度** above the network (400–4000 px per side), then choose
+  **应用尺寸并布局**. Layout and SVG/PNG export use those dimensions. The browser
+  fits the canvas to the available window while retaining the selected aspect ratio.
+- Drag nodes to their desired positions and choose **固定此节点位置** in the Data
+  panel, or Shift/Ctrl-select several nodes and use the toolbar pin control.
+  **按固定节点重新布局** retains every fixed node's exact coordinates and arranges
+  the remaining nodes around them. There is no limit on the number of fixed nodes.
+  Fixed nodes can still be moved deliberately by dragging. Shrinking the canvas
+  retains fixed coordinates; use **适应** or release pins when they are outside it.
+- Click a pie to open **数据**, showing the combination ID, original sample list,
+  and group membership. Choose the current combination or all combinations,
+  search sample IDs, filter groups, and export all matching rows as UTF-8 TSV.
+  Export columns are `sample_id`, `group`, `haplotype_id`, `haplotype_label`, and
+  `sample_enabled`; export includes hidden rows and is not limited to the current page.
+- Sample checkboxes and batch show/hide controls update node counts and pie slices.
+  Frequencies use all enabled samples across all analyzed combinations as the
+  denominator, independently of the default/all-node display mode. Zero-count
+  nodes disappear from the canvas but remain recoverable in the list. Network
+  edges are rebuilt among remaining visible nodes. Original assignments and
+  original project data remain unchanged. Excluded analysis samples are not
+  eligible for display filtering.
+- Canvas size, fixed positions, and hidden sample IDs are saved in both editing
+  state files and edited projects. Older state files default to a 1000 × 680 px
+  canvas with all assigned samples enabled. Projects without sufficient sample
+  membership/group information can still be viewed; sample filtering is disabled.
+- SVG/PNG exports exclude selection rings and pin icons. PNG dimensions equal the
+  configured canvas dimensions; increase the canvas dimensions for more pixels.
+
+The Web layer reads `project.json` without parsing the VCF. It can edit the
+visualization or recompute genotype combinations from a selected subset of the
+site/genotype data stored in the project. Start it locally after a Python batch run:
 
 ```powershell
 cd web
@@ -153,7 +344,7 @@ Editor capabilities:
 
 - freely drag one node or a multi-node selection;
 - alignment snapping with visible horizontal and vertical guides;
-- deterministic force-directed auto layout with node-size-aware collision;
+- four deterministic layout choices with node-size-aware separation;
 - horizontal/vertical alignment and equal-distance distribution;
 - canvas pan, wheel zoom, fit-to-view, undo, and redo;
 - hide individual nodes and rebuild the pegas-style network among the
@@ -171,7 +362,7 @@ Editor capabilities:
   browser windows.
 
 An editing-state file contains only node positions, node scales, hidden and
-pinned node IDs, display mode, sample-count area encoding, legend visibility,
-and visual styles. It does not duplicate the haplotype, sample, or VCF-derived
+pinned node IDs, hidden sample IDs, canvas dimensions, layout settings, display
+mode, sample-count area encoding, legend visibility, and visual styles. It does not duplicate the haplotype, sample, or VCF-derived
 data. HaploViz checks the source file name and complete haplotype-ID set before
 applying a state file to prevent loading a layout from the wrong project.

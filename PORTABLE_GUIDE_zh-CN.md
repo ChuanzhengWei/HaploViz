@@ -1,4 +1,4 @@
-# HaploViz v1.0 可移植版
+# HaploViz v1.1 可移植版
 
 此目录包含 HaploViz 计算端、浏览器可视化编辑器、测试数据和自动化测试。
 计算端兼容 Windows 与 Linux，不依赖 `pysam`；Web 编辑器已经编译完成，
@@ -30,7 +30,7 @@ python HaploViz.py --vcf input.vcf.gz --output output
 - Windows：双击 `run_example.bat`
 - Linux：`bash run_example.sh`
 
-结果写入 `example_output`。其中的 `project.json` 可以导入 Web 编辑器。
+结果写入 `example_output`。其中的 `demo.project.json` 可以导入 Web 编辑器。
 
 ## 启动 Web 编辑器
 
@@ -65,3 +65,27 @@ python -m unittest discover -s tests -v
 - `README.md`：完整技术说明
 
 不要删除 `src` 或 `web` 目录；启动脚本会相对于当前发布目录定位它们。
+
+## v1.1 编辑与保存
+
+- 画布上方的“拖动后局部优化”默认开启；松开节点后调整附近节点，保留落点和其他固定节点。关闭后仅手动移动。
+- 拖动与局部优化合为一次撤销/重做。
+- 日常保存建议导出“编辑后完整项目”，下次通过“项目”按钮直接打开。
+- “编辑状态文件”只保存编辑设置；恢复时先打开对应项目，再通过“状态”按钮导入。
+- 两种保存方式都不保存撤销/重做历史。
+- 新增功能包括多种布局、画布尺寸、固定节点、样本显示筛选、位点选择后重算、基因型查看与比较、差异数量的数字/短线显示。
+
+## 版本冻结与复现
+
+- 软件版本：1.1.0；冻结日期：2026-11-24（Asia/Shanghai）。项目 JSON schema 仍为 1.0。
+- `web/` 是已构建成品；`web-source/` 是对应的前端源码、测试和 npm 锁文件。
+- 重建前端：在 `web-source/` 内执行 `npm ci`、`npm test`、`npm run build`，成品位于该目录下的 `dist/`。
+- `MANIFEST.sha256` 记录本包各文件校验值；`RELEASE_INFO.json` 记录版本与验证环境。
+- 本地 4173 端口已有服务时，先停止旧服务，或用 `python start_web.py --port 4174` 启动本版。
+- 浏览器编辑器只需 Python 标准库提供本机服务；VCF 计算需安装 requirements.txt 中的科学计算依赖。
+
+## 直接打开测试项目
+
+启动 Web 后点击“项目”，选择 `test_data/test_json/demo.project.json`，无需先运行 VCF 计算。
+样本名称为 TEST_SAMPLE_0001 等，分组为 TEST_GROUP_A 至 TEST_GROUP_D。
+`test_json/` 只包含可导入的项目 JSON；VCF 等输入在 `test_data/regional_fixture/`。
