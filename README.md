@@ -1,6 +1,6 @@
 # HaploViz
 
-![HaploViz logo](src/logo.png)
+![HaploViz logo](src/HaploViz-Custom.svg)
 
 Current frozen release: **HaploViz-v1.1** (software version **1.1.0**, 2026-11-24).
 The release directory includes the compiled Web editor and a `web-source/`
