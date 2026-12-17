@@ -1,4 +1,5 @@
 import { FileJson2, FolderOpen } from "lucide-react";
+import { BrandLogo } from "./BrandLogo";
 
 type EmptyWorkspaceProps = {
   error?: string | null;
@@ -9,14 +10,7 @@ export function EmptyWorkspace({ error, onOpen }: EmptyWorkspaceProps) {
   return (
     <div className="empty-app">
       <header className="empty-topbar">
-        <div className="brand-block">
-          <div className="brand-mark" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-          <strong>HaploViz</strong>
-        </div>
+        <BrandLogo />
         <span>单倍型网络可视化编辑器</span>
       </header>
       <main className="empty-workspace">

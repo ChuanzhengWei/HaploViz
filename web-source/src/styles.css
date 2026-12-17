@@ -175,67 +175,15 @@ summary:focus-visible,
 }
 
 .brand-block {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 9px;
+  flex: none;
   padding-right: 17px;
   border-right: 1px solid var(--line);
-  color: var(--teal-dark);
-  font-size: 20px;
-  letter-spacing: -0.3px;
 }
 
-.brand-mark {
-  position: relative;
-  width: 24px;
-  height: 25px;
-}
-
-.brand-mark span {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  border: 2px solid var(--teal);
-  border-radius: 50%;
-  background: #fff;
-}
-
-.brand-mark span:nth-child(1) {
-  top: 0;
-  left: 7px;
-}
-
-.brand-mark span:nth-child(2) {
-  bottom: 0;
-  left: 0;
-}
-
-.brand-mark span:nth-child(3) {
-  right: 0;
-  bottom: 0;
-}
-
-.brand-mark::before,
-.brand-mark::after {
-  position: absolute;
-  top: 8px;
-  width: 15px;
-  height: 2px;
-  background: var(--teal);
-  content: "";
-  transform-origin: left center;
-}
-
-.brand-mark::before {
-  left: 5px;
-  transform: rotate(58deg);
-}
-
-.brand-mark::after {
-  right: 4px;
-  transform: rotate(122deg);
-  transform-origin: right center;
+.brand-block img {
+  display: block;
+  width: 124px;
+  height: auto;
 }
 
 .project-title {

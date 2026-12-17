@@ -15,6 +15,7 @@ import {
   Undo2,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { BrandLogo } from "./BrandLogo";
 
 type ToolbarProps = {
   projectTitle: string;
@@ -71,14 +72,7 @@ export function Toolbar(props: ToolbarProps) {
   const distributionDisabled = props.selectedCount < 3;
   return (
     <header className="toolbar">
-      <div className="brand-block">
-        <div className="brand-mark" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-        <strong>HaploViz</strong>
-      </div>
+      <BrandLogo />
       <div className="project-title" title={props.projectTitle}>
         {props.projectTitle}
       </div>
