@@ -87,7 +87,7 @@ class AnalysisConfig:
 
     def validate(self) -> None:
         if self.genotype_mode.phase_mode != "unphased":
-            raise ValueError("HaploViz 0.1 supports unphased mode only")
+            raise ValueError("HaploViz supports unphased mode only")
         if not 0 <= self.variant_filters.max_missing_rate <= 1:
             raise ValueError("max_missing_rate must be between 0 and 1")
         if not 0 <= self.variant_filters.min_minor_allele_frequency <= 0.5:

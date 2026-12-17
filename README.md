@@ -1,11 +1,9 @@
 # HaploViz
 
-![HaploViz logo](src/HaploViz-Custom.svg)
+![HaploViz](web-source/src/assets/HaploViz-Custom.svg)
 
-Current frozen release: **HaploViz-v1.1** (software version **1.1.0**, 2026-11-24).
-The release directory includes the compiled Web editor and a `web-source/`
-snapshot with its npm lockfile. See `RELEASE_NOTES.md` and `MANIFEST.sha256`
-inside the portable release for changes and file integrity checks.
+**HaploViz v1.2** · Software 1.2.0 · 2026-12-17 · Project schema 1.0.
+Run `python start_web.py` or use the Windows launcher. See the [portable guide](PORTABLE_GUIDE_zh-CN.md) and [release notes](RELEASE_NOTES.md).
 
 HaploViz is a lightweight tool for processing genotype combinations from a
 regional VCF and preparing an editable visualization project.
@@ -28,6 +26,20 @@ All example identifiers use generic test names. The reusable CLI inputs are in
 `test_data/regional_fixture/`.
 
 ## Build a project
+
+The analysis requires Python 3.10+ and pandas 2.1+. Sample IDs and group
+names are read literally, including `NA` and `NULL`. Empty IDs or group names
+are rejected. VCF records must have unique CHROM, POS, REF and ordered ALT
+keys. Different alleles at the same position remain separate records.
+
+At least one site must pass selection. Every sample **included** in a network
+must have complete genotypes across the selected sites. Keep
+`--max-sample-missing 0` to exclude incomplete samples. A more permissive
+threshold that admits missing calls stops the analysis before writing results.
+The CLI stages tables, JSON and requested plots together. A computation or
+plotting error leaves the previous run intact. If file replacement fails,
+HaploViz attempts to restore overwritten files and reports any recovery path.
+Use different output prefixes for concurrent runs.
 
 The recommended source-checkout entry point is `HaploViz.py`. It works without
 installing HaploViz as a package and does not require setting `PYTHONPATH`.
@@ -321,7 +333,7 @@ visualization or recompute genotype combinations from a selected subset of the
 site/genotype data stored in the project. Start it locally after a Python batch run:
 
 ```powershell
-cd web
+cd web-source
 npm install
 npm run dev
 ```
@@ -330,15 +342,9 @@ Then open `http://127.0.0.1:4173`. HaploViz starts with an empty workspace;
 use **导入项目文件** to select a HaploViz project JSON file. The file can be
 renamed freely, and no VCF result is loaded automatically.
 
-On Windows, you can instead double-click `启动HaploViz_Web.bat` in the
-project root. It installs dependencies when necessary, starts the local
-service, waits until port 4173 is ready, and opens the browser automatically.
-Keep its terminal window open while editing; press `Ctrl+C` there to stop the
-service.
-
-If the service has no visible terminal window, double-click
-`停止HaploViz_Web.bat`. It only stops a HaploViz Vite or `start_web.py`
-listener on port 4173.
+To run the bundled editor directly, use `python start_web.py` or double-click
+`启动HaploViz_Web.bat` on Windows. Stop the local server with Ctrl+C or
+`停止HaploViz_Web.bat`. The browser tab stays open.
 
 Editor capabilities:
 
@@ -364,5 +370,13 @@ Editor capabilities:
 An editing-state file contains only node positions, node scales, hidden and
 pinned node IDs, hidden sample IDs, canvas dimensions, layout settings, display
 mode, sample-count area encoding, legend visibility, and visual styles. It does not duplicate the haplotype, sample, or VCF-derived
-data. HaploViz checks the source file name and complete haplotype-ID set before
-applying a state file to prevent loading a layout from the wrong project.
+data. New state files include a SHA-256 digest of sample membership, group
+assignments and haplotype assignments. The editor checks it along with the
+source name, haplotype IDs, group names and site keys. Older state files with
+unknown hidden samples are rejected. Otherwise the editor indicates when a
+legacy state lacks a cohort digest.
+
+Comparison can include combinations outside the current network. Alignment,
+distribution, dragging and toolbar pinning apply only to selected nodes on the
+canvas. Restoring samples supplies any missing positions while preserving
+previously placed nodes. SVG and PNG export check the visible nodes and links.

@@ -1,61 +1,42 @@
 {
-  "release": "HaploViz-v1.1",
-  "software_version": "1.1.0",
-  "frozen_date": "2026-11-24",
+  "release": "HaploViz-v1.2",
+  "software_version": "1.2.0",
+  "frozen_date": "2026-12-17",
   "timezone": "Asia/Shanghai",
   "project_schema_version": "1.0",
   "entrypoint": "start_web.py",
   "bundled_web": "web/",
   "web_source_snapshot": "web-source/",
-  "validation": {
-    "status": "PASS",
-    "python_tests": 19,
-    "web_tests": 70,
-    "web_build": "PASS",
-    "portable_example": "PASS",
-    "source_snapshot_equivalence": "PASS",
-    "compiled_web_equivalence": "PASS",
-    "browser": {
-      "status": "PASS",
-      "url": "http://127.0.0.1:4174/",
-      "title": "HaploViz Editor",
-      "defaultNodes": 10,
-      "completeNodes": 54,
-      "genericNamesVisible": true,
-      "directImport": true,
-      "dragAndUndo": true,
-      "fullProjectRoundTrip": true,
-      "consoleErrors": []
-    },
-    "test_data_identifier_scan": "PASS (text files and decompressed VCF)",
-    "test_genotype_matrix_preserved": true
-  },
-  "validated_environment": {
-    "platform": "Windows-11-10.0.26300-SP0",
-    "python": "3.12.7",
-    "numpy": "1.26.4",
-    "pandas": "2.2.2",
-    "matplotlib": "3.9.2",
-    "node": "v24.14.0"
-  },
-  "limits": [
-    "Windows validation only; Linux and macOS were not exercised in this release audit.",
-    "Python environment is not bundled. Web runtime does not require Node.js.",
-    "Undo/redo history is not serialized."
-  ],
-  "integrity": "MANIFEST.sha256 covers all package files except the manifest itself. The adjacent ZIP .sha256 file verifies the archive.",
-  "package_revision": "generic-test-data-20261124",
   "test_project": {
     "file": "test_data/test_json/demo.project.json",
-    "sample_count": 1231,
-    "included_samples": 1184,
-    "haplotypes": 54,
-    "groups": [
-      "TEST_GROUP_A",
-      "TEST_GROUP_B",
-      "TEST_GROUP_C",
-      "TEST_GROUP_D"
-    ],
-    "description": "Generic test identifiers and coordinates over a retained regression genotype matrix; not newly simulated population data."
-  }
+    "n_samples": 1231,
+    "n_variants": 17,
+    "n_selected_sites": 10,
+    "n_included_samples": 1184,
+    "n_excluded_samples": 47,
+    "n_haplotypes": 54,
+    "n_display_rows": 10,
+    "n_network_haplotypes": 10
+  },
+  "validation": {
+    "status": "PASS",
+    "python_tests": 24,
+    "web_tests": 73,
+    "web_build": "PASS",
+    "portable_example": "PASS",
+    "python": "3.12.7",
+    "browser": "Edge (Windows)",
+    "historical_projects_opened": 7,
+    "sample_restore_nodes": 54,
+    "sample_restore_edges": 53,
+    "unchanged_positions": 53,
+    "project_roundtrip": "PASS",
+    "wrong_cohort_rejected": true,
+    "invalid_import_preserves_editor": true
+  },
+  "limits": [
+    "Tested on Windows only. Python is not bundled.",
+    "Legacy editing states may lack a cohort digest."
+  ],
+  "integrity": "MANIFEST.sha256 covers all files except itself. The ZIP has a separate checksum."
 }

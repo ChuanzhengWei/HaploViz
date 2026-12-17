@@ -2,9 +2,9 @@
   "schema_version": "1.0",
   "generator": {
     "name": "HaploViz",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
-  "created_at": "2026-11-24T00:00:00+00:00",
+  "created_at": "2026-12-17T00:00:00+00:00",
   "source": {
     "vcf": "test_data/regional_fixture/test_variants.vcf.gz",
     "file_name": "test_variants.vcf.gz"

@@ -27,7 +27,7 @@ def main() -> None:
     # Keep the distributed example deterministic and free of machine-specific paths.
     project["source"] = {"vcf": "test_data/regional_fixture/test_variants.vcf.gz", "file_name": "test_variants.vcf.gz"}
     project["view"]["title"] = "HaploViz Test Project"
-    project["created_at"] = "2026-11-24T00:00:00+00:00"
+    project["created_at"] = "2026-12-17T00:00:00+00:00"
     destination = ROOT / "test_json" / "demo.project.json"
     destination.parent.mkdir(exist_ok=True)
     destination.write_text(json.dumps(project, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

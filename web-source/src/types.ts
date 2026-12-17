@@ -107,6 +107,7 @@ export type EditorStateFile = {
     haplotype_ids: string[];
     group_names: string[];
     site_keys?: string[];
+    cohort_sha256?: string;
   };
   editor: EditorPayload;
 };

@@ -88,11 +88,15 @@ def _load_groups(
             }
         ), warnings
 
-    frame = pd.read_csv(path, sep="\t", dtype=str)
+    # NA and NULL are legitimate sample and population identifiers.
+    frame = pd.read_csv(path, sep="\t", dtype=str, keep_default_na=False)
     required = {"sample_id", "group"}
     missing_columns = required - set(frame.columns)
     if missing_columns:
         raise ValueError(f"Group file missing columns: {sorted(missing_columns)}")
+    for column in required:
+        if frame[column].str.strip().eq("").any():
+            raise ValueError(f"Group file contains an empty {column}")
     if frame["sample_id"].duplicated().any():
         duplicates = frame.loc[frame["sample_id"].duplicated(), "sample_id"].tolist()
         raise ValueError(f"Group file contains duplicate samples: {duplicates[:5]}")
@@ -116,18 +120,13 @@ def _load_groups(
         if sample in indexed.index:
             source = indexed.loc[sample]
             group = str(source["group"])
-            source_color = source.get("color")
-            color = (
-                str(source_color)
-                if source_color is not None and pd.notna(source_color)
-                else automatic_colors[group]
-            )
+            color = source.get("color", "").strip() or automatic_colors[group]
             rows.append(
                 {
                     "sample_id": sample,
                     "group": group,
                     "color": color,
-                    "display_order": int(source.get("display_order", order)),
+                    "display_order": int(source.get("display_order", "").strip() or order),
                 }
             )
         else:
@@ -181,7 +180,12 @@ def _build_variant_stats(
 ) -> tuple[pd.DataFrame, dict[str, dict[str, Any]]]:
     rows: list[dict[str, Any]] = []
     stats_by_key: dict[str, dict[str, Any]] = {}
-    for record in vcf.variants:
+    for index, record in enumerate(vcf.variants, start=1):
+        if record.site_key in stats_by_key:
+            raise ValueError(
+                f"Duplicate VCF site {record.site_key} at record {index}. "
+                "Resolve duplicate CHROM/POS/REF/ALT records before analysis."
+            )
         summary = summarize_genotypes(record.genotypes(), len(record.alts))
         summary_dict = {
             "n_samples": summary.n_samples,
@@ -247,6 +251,11 @@ def _resolve_selected_sites(
             }
             for order, variant in enumerate(selected, start=1)
         ]
+        if not selected:
+            raise ValueError(
+                f"No selected sites remain after filtering {len(vcf.variants)} records. "
+                "Check FILTER, missingness, allele frequency and heterozygosity thresholds."
+            )
         return selected, pd.DataFrame(rows)
 
     frame = pd.read_csv(selected_sites_path, sep="\t", dtype=str)
@@ -426,6 +435,13 @@ def analyze(
     patterns = genotype_matrix.agg(";".join, axis=1)
     group_by_sample = groups.set_index("sample_id")["group"]
     included = missing_counts <= config.sample_filters.max_missing_selected_sites
+    incomplete = int((included & (missing_counts > 0)).sum())
+    if incomplete:
+        raise ValueError(
+            f"Included samples with missing genotypes: {incomplete}. "
+            "Network distances require complete genotypes. Use --max-sample-missing 0 "
+            "or select sites with complete calls."
+        )
 
     assignments = pd.DataFrame(
         {

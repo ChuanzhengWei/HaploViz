@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .analysis import analyze
 from .config import AnalysisConfig
-from .output import write_outputs
+from .output import staged_outputs, write_project_files
 from .naming import validate_output_prefix
 from .plot import render_default_plot, render_haplotype_plot
 from .vcf import read_vcf
@@ -30,7 +30,10 @@ def _add_build_arguments(build: argparse.ArgumentParser) -> None:
     build.add_argument("--min-maf", type=float)
     build.add_argument("--max-missing-rate", type=float)
     build.add_argument("--max-heterozygosity-rate", type=float)
-    build.add_argument("--max-sample-missing", type=int)
+    build.add_argument("--max-sample-missing", type=int, help=(
+        "Maximum missing selected sites per sample (default 0). "
+        "Network construction requires complete calls for every included sample."
+    ))
     build.add_argument("--rare-min-samples", type=int)
     build.add_argument("--rare-min-frequency", type=float)
     build.add_argument("--rare-action", choices=["collapse", "keep", "hide"])
@@ -142,37 +145,41 @@ def _run_build(args: argparse.Namespace) -> int:
         selected_sites_path=args.sites,
         cds_path=args.cds,
     )
-    project_path = write_outputs(
-        args.output,
-        vcf,
-        result,
-        prefix=prefix,
-    )
-    plot_paths = []
-    if not args.no_plot:
-        formats = [
-            value.strip()
-            for value in args.plot_formats.split(",")
-            if value.strip()
-        ]
-        plot_paths = render_default_plot(
+    output = Path(args.output).expanduser().resolve()
+    with staged_outputs(output) as stage:
+        project_path = write_project_files(
+            stage,
+            vcf,
             result,
-            args.output,
-            title=args.title or _default_title(args.vcf),
-            formats=formats,
-            plot_type=args.plot_type,
             prefix=prefix,
         )
-        if args.plot_type == "network":
-            plot_paths.extend(
-                render_haplotype_plot(
-                    result,
-                    args.output,
-                    title=args.title or _default_title(args.vcf),
-                    prefix=prefix,
-                    formats=("svg", "png"),
-                )
+        plot_paths = []
+        if not args.no_plot:
+            formats = [
+                value.strip()
+                for value in args.plot_formats.split(",")
+                if value.strip()
+            ]
+            plot_paths = render_default_plot(
+                result,
+                stage,
+                title=args.title or _default_title(args.vcf),
+                formats=formats,
+                plot_type=args.plot_type,
+                prefix=prefix,
             )
+            if args.plot_type == "network":
+                plot_paths.extend(
+                    render_haplotype_plot(
+                        result,
+                        stage,
+                        title=args.title or _default_title(args.vcf),
+                        prefix=prefix,
+                        formats=("svg", "png"),
+                    )
+                )
+    project_path = output / project_path.name
+    plot_paths = [output / path.name for path in plot_paths]
     summary = {
         "project": str(project_path),
         "samples": len(vcf.samples),

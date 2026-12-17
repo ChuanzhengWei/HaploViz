@@ -11,8 +11,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-export function projectIdentity(project: HaploVizProject) {
+async function cohortDigest(project: HaploVizProject) {
+  // Sorting makes the identity independent of VCF row and member ordering.
+  const assignments = Array.isArray(project.sample_assignments)
+    ? project.sample_assignments.map((row) => JSON.stringify([
+        row.sample_id, row.group, row.status, row.haplotype_id,
+      ])).sort() : [];
+  const membership = project.haplotypes.map((node) => JSON.stringify([
+    node.haplotype_id, [...(node.sample_ids ?? [])].sort(),
+    Object.entries(node.group_counts ?? {}).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
+  ])).sort();
+  const bytes = new TextEncoder().encode(JSON.stringify([membership, assignments]));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function projectIdentity(project: HaploVizProject) {
   return {
+    cohort_sha256: await cohortDigest(project),
     source_file_name: project.source.file_name,
     haplotype_ids: project.haplotypes
       .map((node) => node.haplotype_id)
@@ -101,22 +117,22 @@ export function validateEditorPayload(value: unknown): EditorPayload {
   };
 }
 
-export function createEditorStateFile(
+export async function createEditorStateFile(
   project: HaploVizProject,
   editor: EditorPayload,
-): EditorStateFile {
+): Promise<EditorStateFile> {
   return {
     kind: "haploviz-editor-state",
     schema_version: "1.0",
-    project: projectIdentity(project),
+    project: await projectIdentity(project),
     editor: structuredClone(editor),
   };
 }
 
-export function validateEditorStateFile(
+export async function validateEditorStateFile(
   value: unknown,
   project: HaploVizProject,
-): EditorStateFile {
+): Promise<EditorStateFile> {
   if (
     !isRecord(value) ||
     value.kind !== "haploviz-editor-state" ||
@@ -125,7 +141,7 @@ export function validateEditorStateFile(
   ) {
     throw new Error("请选择 HaploViz 导出的编辑状态文件。");
   }
-  const expected = projectIdentity(project);
+  const expected = await projectIdentity(project);
   const sourceName = value.project.source_file_name;
   const haplotypeIds = value.project.haplotype_ids;
   const groupNames = value.project.group_names;
@@ -149,11 +165,19 @@ export function validateEditorStateFile(
       "该编辑状态属于另一个项目，样本区域或单倍型集合不匹配。",
     );
   }
+  const legacy = value.project.cohort_sha256 === undefined;
+  if (!legacy && value.project.cohort_sha256 !== expected.cohort_sha256) {
+    throw new Error("样本、分组或单倍型归属与编辑状态不匹配，未应用更改。");
+  }
+  const editor = validateEditorPayload(value.editor);
+  const members = new Set(project.haplotypes.flatMap((node) => node.sample_ids ?? []));
+  const unmatched = (editor.hidden_sample_ids ?? []).filter((id) => !members.has(id));
+  if (unmatched.length) throw new Error(`有 ${unmatched.length} 个隐藏样本不在当前项目中，未应用更改。`);
   return {
     kind: "haploviz-editor-state",
     schema_version: "1.0",
-    project: expected,
-    editor: validateEditorPayload(value.editor),
+    project: legacy ? { ...expected, cohort_sha256: undefined } : expected,
+    editor,
   };
 }
 

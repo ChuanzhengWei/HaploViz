@@ -8,7 +8,7 @@ import { ComparisonPanel } from "./components/ComparisonPanel";
 import { recalculateSites, sourceForSites } from "./lib/siteSelection";
 import { DEFAULT_CANVAS } from "./lib/canvas";
 import { projectSamples, filterSampleNodes } from "./lib/samples";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyWorkspace } from "./components/EmptyWorkspace";
 import { Inspector } from "./components/Inspector";
@@ -76,7 +76,10 @@ function prepareEditor(
   const nodeSizeMode = source?.node_size_mode ?? "linear-area";
   const samples = projectSamples(project);
   const sampleIds = new Set(samples.map((row) => row.sample_id));
-  const hiddenSamples = (source?.hidden_sample_ids ?? []).filter((id) => sampleIds.has(id));
+  const hiddenSamples = source?.hidden_sample_ids ?? [];
+  if (hiddenSamples.some((id) => !sampleIds.has(id))) {
+    throw new Error("编辑状态中有不属于当前项目的隐藏样本。");
+  }
   if (hiddenSamples.length && samples.some((row) => !row.group)) {
     throw new Error("项目缺少样本分组，无法恢复样本筛选。");
   }
@@ -109,7 +112,7 @@ function prepareEditor(
           edges,
           nodeScales,
           positions,
-          new Set(pinnedNodeIds),
+          new Set([...pinnedNodeIds, ...Object.keys(positions)]),
           nodeSizeMode,
           canvasSize,
           layoutOptions,
@@ -251,6 +254,24 @@ export default function App() {
     () => rebuildHaplotypeNetwork(visibleNodes),
     [visibleNodes],
   );
+  // A sample can become visible for the first time after a mode change or undo.
+  // Seed only the missing positions, keeping all previously edited coordinates.
+  const currentPositions = timeline.present.positions;
+  const resolvedPositions = useMemo(() => {
+    if (visibleNodes.every((n) => currentPositions[n.haplotype_id])) return currentPositions;
+    const anchors = new Set(Object.keys(currentPositions));
+    return { ...currentPositions, ...layoutNetwork(visibleNodes, networkEdges.edges,
+      nodeScales, currentPositions, anchors, nodeSizeMode, canvasSize, layoutOptions) };
+  }, [visibleNodes, currentPositions, networkEdges, nodeScales, nodeSizeMode, canvasSize, layoutOptions]);
+  useLayoutEffect(() => {
+    if (resolvedPositions === currentPositions) return;
+    timeline.updateTransient({ ...timeline.present, positions: resolvedPositions });
+    canvasRef.current?.fitToView();
+  }, [resolvedPositions, currentPositions, timeline]);
+  const canvasSelection = useMemo(() => {
+    const visible = new Set(visibleNodes.map((node) => node.haplotype_id));
+    return selectedIds.filter((id) => visible.has(id) && resolvedPositions[id]);
+  }, [visibleNodes, selectedIds, resolvedPositions]);
   const selectedNode = useMemo(
     () =>
       nodes.find((node) => node.haplotype_id === selectedIds[0]) ??
@@ -286,7 +307,9 @@ export default function App() {
       await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
       const nextProject = await recalculateSites(project, keys);
       if (generation !== projectGeneration.current) return;
+      const included = new Set(projectSamples(nextProject).map((s) => s.sample_id));
       const prepared = prepareEditor(nextProject, { ...editor, positions: {}, pinned_node_ids: [],
+        hidden_sample_ids: editor.hidden_sample_ids?.filter((id) => included.has(id)),
         hidden_node_ids: [], node_scales: {}, display_mode: "complete" });
       initialEditorRef.current = structuredClone(prepared);
       setProject(nextProject);
@@ -318,10 +341,13 @@ export default function App() {
 
   const openEditorState = async (file: File) => {
     if (!project) return;
+    const generation = projectGeneration.current;
     try {
       setMessage(`正在导入编辑状态 ${file.name}…`);
       const stateFile = await readEditorStateFile(file, project);
-      applyEditor(project, stateFile.editor, `已导入编辑状态：${file.name}`);
+      if (generation !== projectGeneration.current) return;
+      applyEditor(project, stateFile.editor, stateFile.project.cohort_sha256
+        ? `已导入编辑状态：${file.name}` : "已导入旧版状态，缺少样本校验信息，请核对样本和分组。");
     } catch (reason) {
       const detail = reason instanceof Error ? reason.message : String(reason);
       setMessage(`编辑状态导入失败：${detail}`);
@@ -429,14 +455,14 @@ export default function App() {
   };
 
   const selectedArePinned =
-    selectedIds.length > 0 &&
-    selectedIds.every((id) => pinnedIds.has(id));
+    canvasSelection.length > 0 &&
+    canvasSelection.every((id) => pinnedIds.has(id));
 
   const toggleSelectedPinned = () => {
-    if (!selectedIds.length) return;
+    if (!canvasSelection.length) return;
     setPinnedIds((current) => {
       const next = new Set(current);
-      for (const id of selectedIds) {
+      for (const id of canvasSelection) {
         if (selectedArePinned) next.delete(id);
         else next.add(id);
       }
@@ -444,8 +470,8 @@ export default function App() {
     });
     setMessage(
       selectedArePinned
-        ? `已取消固定 ${selectedIds.length} 个所选节点`
-        : `已固定 ${selectedIds.length} 个所选节点`,
+        ? `已取消固定 ${canvasSelection.length} 个画布节点`
+        : `已固定 ${canvasSelection.length} 个画布节点`,
     );
   };
 
@@ -467,7 +493,7 @@ export default function App() {
   };
 
   const changeAlignment = (direction: "horizontal" | "vertical") => {
-    history.commit(alignNodes(history.present, selectedIds, direction));
+    history.commit(alignNodes(history.present, canvasSelection, direction));
     setMessage(
       direction === "horizontal"
         ? "所选节点已水平对齐"
@@ -477,7 +503,7 @@ export default function App() {
 
   const changeDistribution = (direction: "horizontal" | "vertical") => {
     history.commit(
-      distributeNodes(history.present, selectedIds, direction),
+      distributeNodes(history.present, canvasSelection, direction),
     );
     setMessage(
       direction === "horizontal"
@@ -535,8 +561,20 @@ export default function App() {
     );
   }
 
-  const svgElement = () =>
-    document.getElementById("network-svg") as SVGSVGElement | null;
+  const svgElement = () => {
+    const svg = document.getElementById("network-svg") as SVGSVGElement | null;
+    const drawn = new Set(Array.from(svg?.querySelectorAll(".network-node") ?? [],
+      (node) => node.getAttribute("data-node-id")));
+    const links = svg?.querySelectorAll(".network-edge:not(.is-alternative)");
+    if (!svg || drawn.size !== visibleCount || visibleNodes.some((n) => !drawn.has(n.haplotype_id)) ||
+        links?.length !== Math.max(0, visibleCount - 1) ||
+        Array.from(links).some((link) => !drawn.has(link.getAttribute("data-source")) ||
+          !drawn.has(link.getAttribute("data-target")))) {
+      setMessage("画布节点或连线不完整，请重新布局后再导出。");
+      return null;
+    }
+    return svg;
+  };
   const baseName = safeBaseName(project.view.title);
 
   return (
@@ -545,7 +583,7 @@ export default function App() {
         projectTitle={project.view.title}
         canUndo={history.canUndo}
         canRedo={history.canRedo}
-        selectedCount={selectedIds.length}
+        selectedCount={canvasSelection.length}
         selectedPinned={selectedArePinned}
         onOpen={() => projectInputRef.current?.click()}
         onImportState={() => stateInputRef.current?.click()}
@@ -558,8 +596,9 @@ export default function App() {
         onAlign={changeAlignment}
         onDistribute={changeDistribution}
         onExportState={() => {
-          exportEditorState(project, currentEditor());
-          setMessage("已导出独立编辑状态文件");
+          void exportEditorState(project, currentEditor())
+            .then(() => setMessage("已导出独立编辑状态文件"))
+            .catch((reason) => setMessage(`编辑状态导出失败：${String(reason)}`));
         }}
         onExportJson={() => {
           exportProject(project, currentEditor());
@@ -625,11 +664,11 @@ export default function App() {
             edges={networkEdges.edges}
             alternatives={networkEdges.alternatives}
             groupOrder={project.groups.map((group) => group.name)}
-            positions={history.present}
+            positions={resolvedPositions}
             nodeScales={nodeScales}
             hiddenIds={hiddenIds}
             pinnedIds={pinnedIds}
-            selectedIds={selectedIds}
+            selectedIds={canvasSelection}
             sizeMode={nodeSizeMode}
             showSizeLegend={showSizeLegend}
             styles={styles}

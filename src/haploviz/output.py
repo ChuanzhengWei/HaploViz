@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 import json
+import shutil
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -39,14 +43,59 @@ def _group_payload(result: AnalysisResult) -> list[dict[str, Any]]:
     return payloads
 
 
+@contextmanager
+def staged_outputs(output_dir: str | Path) -> Iterator[Path]:
+    """Publish only finished files, preserving other prefixes in the same directory."""
+    output = Path(output_dir).expanduser().resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output, prefix=".haploviz-stage-") as stage:
+        staging = Path(stage)
+        yield staging
+        files = sorted(staging.iterdir(), key=lambda p: p.suffix == ".json")
+        if not files or any(not f.is_file() or not f.stat().st_size for f in files):
+            raise ValueError("Incomplete HaploViz output. No results were published.")
+        backup = Path(tempfile.mkdtemp(dir=output, prefix=".haploviz-backup-"))
+        installed: list[Path] = []
+        try:
+            for source in files:
+                dest = output / source.name
+                if dest.is_symlink() or (dest.exists() and not dest.is_file()):
+                    raise ValueError(f"Cannot replace non-regular output: {dest}")
+                if dest.exists():
+                    shutil.copy2(dest, backup / dest.name)
+            for source in files:
+                installed.append(source.replace(output / source.name))
+        except BaseException:
+            try:
+                for dest in reversed(installed):
+                    old = backup / dest.name
+                    if old.exists():
+                        old.replace(dest)
+                    else:
+                        dest.unlink(missing_ok=True)
+            except OSError as exc:
+                raise RuntimeError(f"Rollback incomplete. Previous files retained in {backup}") from exc
+            shutil.rmtree(backup)
+            raise
+        shutil.rmtree(backup)
+
+
 def write_outputs(
     output_dir: str | Path,
     vcf: VCFData,
     result: AnalysisResult,
     prefix: str | None = None,
 ) -> Path:
-    output = Path(output_dir).expanduser().resolve()
-    output.mkdir(parents=True, exist_ok=True)
+    with staged_outputs(output_dir) as stage:
+        project = write_project_files(stage, vcf, result, prefix)
+    return Path(output_dir).expanduser().resolve() / project.name
+
+
+def write_project_files(
+    output: Path, vcf: VCFData, result: AnalysisResult, prefix: str | None = None,
+) -> Path:
+    """Write into a staging directory shared with the optional plots."""
+    network = build_network_payload(result)
 
     result.variant_stats.to_csv(
         output / prefixed_name(prefix, "variant_stats.tsv"),
@@ -75,7 +124,6 @@ def write_outputs(
     )
 
     included = int((result.sample_assignments["status"] == "included").sum())
-    network = build_network_payload(result)
     project = {
         "schema_version": "1.0",
         "generator": {"name": "HaploViz", "version": __version__},

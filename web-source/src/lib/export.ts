@@ -78,11 +78,11 @@ export function exportProject(project: HaploVizProject, editor: EditorPayload): 
   );
 }
 
-export function exportEditorState(
+export async function exportEditorState(
   project: HaploVizProject,
   editor: EditorPayload,
-): void {
-  const payload = createEditorStateFile(project, editor);
+): Promise<void> {
+  const payload = await createEditorStateFile(project, editor);
   const title = project.view?.title || "haploviz-project";
   downloadBlob(
     new Blob([`${JSON.stringify(payload, null, 2)}\n`], {
